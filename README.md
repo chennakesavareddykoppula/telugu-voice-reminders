@@ -39,7 +39,7 @@ Phone assistants can take reminders, but none of them reads reminders back in Te
 - [ ] Approve brief and architecture
 - [ ] Break down tasks
 - [ ] Build v1 (test-first)
-- [ ] Install on iPhone (via Xcode) and Android
+- [ ] Install on iPhone and Android
 
 ## Author
 **Chenna Kesava Reddy Koppula**: [@chennakesavareddykoppula](https://github.com/chennakesavareddykoppula)
