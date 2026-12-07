@@ -1,0 +1,51 @@
+name: Release Android app
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/release-apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release-apk
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+        shell: bash
+    env:
+      APP_TOKEN: ${{ secrets.APP_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.2"
+      - run: flutter pub get
+      - run: flutter test
+      # WORKER_URL is public and lives in config/app.json; APP_TOKEN comes from the secret.
+      # Signed with a debug key for now (stable signing is planned in T17): installing a newer
+      # build may need the old one uninstalled first.
+      - name: Stop if the helper address or app token is missing
+        run: |
+          [ -n "$APP_TOKEN" ] || { echo "::error::APP_TOKEN secret is not set (docs/orbit/cloudflare-setup.md)"; exit 1; }
+          grep -q '"WORKER_URL": *"https://' config/app.json || { echo "::error::WORKER_URL is empty in app/config/app.json (filled after the first cloud deploy)"; exit 1; }
+      - run: flutter build apk --release --dart-define-from-file=config/app.json "--dart-define=APP_TOKEN=$APP_TOKEN"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v0.1.${{ github.run_number }}.${{ github.run_attempt }}"
+          cp build/app/outputs/flutter-apk/app-release.apk "telugu-reminders-$tag.apk"
+          gh release create "$tag" "telugu-reminders-$tag.apk" --target "$GITHUB_SHA" \
+            --title "Telugu Reminders $tag" \
+            --notes "Android test build from ${GITHUB_SHA::7}. Install steps: docs/orbit/install-android.md"
