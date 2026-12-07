@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "telugu-reminders",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "vars": { "VERSION": "dev", "DAILY_CAP": "200" }
+}

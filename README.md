@@ -2,7 +2,7 @@
 
 A cross-platform reminder app for **iPhone and Android** that speaks reminders aloud **in Telugu**, ideally in your own recorded voice.
 
-> **Status:** Planning. Architecture is drafted; code starts once the plan is approved.
+> **Status:** Building milestone 1 (Android first). Plan and tasks: [docs/orbit](docs/orbit/).
 
 ## Why
 Phone assistants can take reminders, but none of them reads reminders back in Telugu. This app does.
@@ -36,8 +36,9 @@ Phone assistants can take reminders, but none of them reads reminders back in Te
 ## Roadmap
 - [x] Research existing apps
 - [x] Choose stack and architecture
-- [ ] Approve brief and architecture
-- [ ] Break down tasks
+- [x] Approve brief and architecture
+- [x] Break down tasks ([tasks.md](docs/orbit/tasks.md))
+- [ ] M1: skeleton, test alarm on silent, Telugu speech test
 - [ ] Build v1 (test-first)
 - [ ] Install on iPhone and Android
 
