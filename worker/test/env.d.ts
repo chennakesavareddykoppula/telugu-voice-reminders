@@ -5,6 +5,7 @@ declare namespace Cloudflare {
     VERSION: string;
     DAILY_CAP: string;
     USAGE: KVNamespace;
+    AI: import("../src/parse").AiLike;
   }
 }
 

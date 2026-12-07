@@ -3,6 +3,7 @@ export interface Env {
   VERSION: string;
   DAILY_CAP: string;
   USAGE: KVNamespace;
+  AI: AiLike;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -12,6 +13,7 @@ const json = (body: unknown, status = 200) =>
   });
 
 import { takeDailySlot } from "./cap";
+import { parseReminder, type AiLike } from "./parse";
 
 const enc = new TextEncoder();
 
@@ -37,6 +39,19 @@ export default {
     const { pathname } = new URL(request.url);
     if (request.method === "GET" && pathname === "/v1/health") {
       return json({ ok: true, version: env.VERSION });
+    }
+    if (request.method === "POST" && pathname === "/v1/parse") {
+      if (Number(request.headers.get("content-length") ?? 0) > 2_100_000) {
+        return json({ error: "too_large" }, 413);
+      }
+      let body: unknown;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "bad_json" }, 400);
+      }
+      const r = await parseReminder(env.AI, body as never);
+      return json(r.body, r.status);
     }
     return json({ error: "not_found" }, 404);
   },

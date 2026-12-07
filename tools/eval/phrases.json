@@ -1,0 +1,16 @@
+{
+  "now": "2026-12-07T10:00",
+  "note": "now is a Monday. Clips are named 01.* to 10.* after the case id. Titles are not scored.",
+  "cases": [
+    { "id": "01", "text": "ప్రతి గంటకి నీళ్లు తాగమని గుర్తు చేయి", "expect": { "kind": "hourly", "interval_hours": 1, "window_start": "09:00", "window_end": "21:00" } },
+    { "id": "02", "text": "ప్రతి శనివారం ఉదయం 8 గంటలకి విటమిన్ D వేసుకోవాలి", "expect": { "kind": "weekly", "weekday": 6, "time": "08:00" } },
+    { "id": "03", "text": "మార్చి 15న రవి పుట్టినరోజు, ప్రతి సంవత్సరం గుర్తు చేయి", "expect": { "kind": "yearly", "date": "03-15", "time": "09:00", "eve_alert": false } },
+    { "id": "04", "text": "రేపు ఉదయం 7 గంటలకి టాబ్లెట్స్ వేసుకోరా", "expect": { "kind": "once", "date": "2026-12-08", "time": "07:00" } },
+    { "id": "05", "text": "ఈ రోజు సాయంత్రం 6 గంటలకి అమ్మకి ఫోన్ చేయాలి", "expect": { "kind": "once", "date": "2026-12-07", "time": "18:00" } },
+    { "id": "06", "text": "రోజూ రాత్రి 9 గంటలకి టాబ్లెట్స్ వేసుకోవాలి", "expect": { "kind": "daily", "time": "21:00" } },
+    { "id": "07", "text": "ప్రతి ఆదివారం సాయంత్రం 5 గంటలకి బట్టలు ఉతకాలి", "expect": { "kind": "weekly", "weekday": 7, "time": "17:00" } },
+    { "id": "08", "text": "30 నిమిషాల తర్వాత స్టవ్ ఆఫ్ చేయి", "expect": { "kind": "once", "date": "2026-12-07", "time": "10:30" } },
+    { "id": "09", "text": "ఉదయం 9 నుండి రాత్రి 9 వరకు ప్రతి 2 గంటలకి కళ్ళకి విశ్రాంతి ఇవ్వు", "expect": { "kind": "hourly", "interval_hours": 2, "window_start": "09:00", "window_end": "21:00" } },
+    { "id": "10", "text": "డిసెంబర్ 25న పెళ్లి రోజు, ఒక రోజు ముందు గుర్తు చేయి", "expect": { "kind": "yearly", "date": "12-25", "time": "09:00", "eve_alert": true } }
+  ]
+}
