@@ -2,7 +2,12 @@ import { SCHEDULE_JSON_SCHEMA, validateSchedule, type Schedule } from "./schedul
 
 export const STT_MODEL = "@cf/openai/whisper-large-v3-turbo";
 // Models the caller may pick (eval compares them); the first is the default.
-export const LLM_MODELS = ["@cf/meta/llama-3.1-8b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"] as const;
+// (@cf/meta/llama-3.1-8b-instruct was retired by Cloudflare on 2026-05-30.)
+export const LLM_MODELS = [
+  "@cf/google/gemma-4-26b-a4b-it",
+  "@cf/qwen/qwen3-30b-a3b-fp8",
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+] as const;
 const MAX_AUDIO_BASE64 = 2_000_000; // about 1.5 MB of audio, far more than a 30 s clip
 
 export interface AiLike {
@@ -44,7 +49,7 @@ Now: ${today} (${weekdayOf(today)}) ${now.slice(11, 16)}. Tomorrow: ${tomorrow} 
 Fields:
 - title: short reminder text in the speaker's language, without the time words.
 - kind: "once", "hourly", "daily", "weekly" or "yearly".
-- time: "HH:MM" 24-hour. ఉదయం = morning, మధ్యాహ్నం = afternoon, సాయంత్రం = evening (add 12 to 1-8), రాత్రి = night (add 12 to 6-11).
+- time: "HH:MM" 24-hour. Always include it (use "09:00" if no time is said, except for hourly). ఉదయం = morning, మధ్యాహ్నం = afternoon, సాయంత్రం = evening (add 12 to 1-8), రాత్రి = night (add 12 to 6-11).
 - once: date "YYYY-MM-DD" and time; for "in N minutes/hours" (N నిమిషాల/గంటల తర్వాత) give in_minutes instead.
 - weekly: weekday 1=Monday ... 6=Saturday (శనివారం), 7=Sunday (ఆదివారం).
 - yearly (birthday పుట్టినరోజు, anniversary పెళ్లి రోజు, every year ప్రతి సంవత్సరం): date "MM-DD", time "09:00" if not said, eve_alert true if asked to remind a day before (ఒక రోజు ముందు).
@@ -59,6 +64,7 @@ Reply with the JSON object only.`;
 const SCHEMA = {
   ...SCHEDULE_JSON_SCHEMA,
   properties: { ...SCHEDULE_JSON_SCHEMA.properties, in_minutes: { type: "integer" } },
+  required: ["title", "kind", "time"],
 };
 
 function readModelJson(out: unknown): unknown {
@@ -87,6 +93,8 @@ export function toSchedule(raw: unknown, now: string): Schedule | null {
       Object.assign(x, addMinutes(now, n));
     }
     delete x.in_minutes;
+    // A birthday said without a time rings at 09:00 (the prompt asks for this; models sometimes leave it out).
+    if (x.kind === "yearly" && x.time == null) x.time = "09:00";
     return validateSchedule(x);
   }
   return null;
@@ -124,7 +132,7 @@ export async function parseReminder(ai: AiLike, req: ParseRequest): Promise<Pars
   // JSON mode first; if the model cannot meet the schema, ask again without it and read the JSON from the text.
   for (const extra of [{ response_format: { type: "json_schema", json_schema: SCHEMA } }, {}]) {
     try {
-      out = await ai.run(model, { messages, temperature: 0, max_tokens: 200, ...extra });
+      out = await ai.run(model, { messages, temperature: 0, max_tokens: 400, ...extra });
       if (readModelJson(out)) break;
     } catch (e) {
       errors.push(String((e as Error)?.message ?? e).slice(0, 300));
