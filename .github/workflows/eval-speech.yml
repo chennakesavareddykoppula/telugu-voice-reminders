@@ -1,0 +1,41 @@
+name: Telugu speech eval
+
+# Scores the live /v1/parse against tools/eval/phrases.json (bar: 8 of 10).
+# Each run uses about 20 of the 200 requests allowed per day.
+on:
+  workflow_dispatch:
+    inputs:
+      clips_url:
+        description: "Optional: link to a .zip of clips named 01.* to 10.* (tests Whisper too)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    env:
+      APP_TOKEN: ${{ secrets.APP_TOKEN }}
+      CLIPS_URL: ${{ inputs.clips_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Worker URL
+        run: echo "WORKER_URL=$(jq -r .WORKER_URL app/config/app.json)" >> "$GITHUB_ENV"
+      - name: Text only, default model
+        run: node tools/eval/run_eval.mjs | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Text only, larger model
+        run: node tools/eval/run_eval.mjs --model @cf/meta/llama-3.3-70b-instruct-fp8-fast | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Voice clips
+        if: inputs.clips_url != ''
+        run: |
+          mkdir -p /tmp/clips && curl -sfL "$CLIPS_URL" -o /tmp/clips.zip && unzip -q -j /tmp/clips.zip -d /tmp/clips
+          node tools/eval/run_eval.mjs --clips /tmp/clips | tee -a "$GITHUB_STEP_SUMMARY"

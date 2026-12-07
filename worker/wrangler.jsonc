@@ -6,10 +6,12 @@
   "vars": { "VERSION": "dev", "DAILY_CAP": "200" },
   // The real namespace ids are filled in at T3 (wrangler kv namespace create USAGE).
   "kv_namespaces": [{ "binding": "USAGE", "id": "local-test-usage" }],
+  "ai": { "binding": "AI" },
   "env": {
     "staging": {
       "vars": { "VERSION": "dev", "DAILY_CAP": "3" },
-      "kv_namespaces": [{ "binding": "USAGE", "id": "local-test-usage-staging" }]
+      "kv_namespaces": [{ "binding": "USAGE", "id": "local-test-usage-staging" }],
+      "ai": { "binding": "AI" }
     }
   }
 }

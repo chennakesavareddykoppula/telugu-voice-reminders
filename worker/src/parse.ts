@@ -1,0 +1,134 @@
+import { SCHEDULE_JSON_SCHEMA, validateSchedule, type Schedule } from "./schedule";
+
+export const STT_MODEL = "@cf/openai/whisper-large-v3-turbo";
+// Models the caller may pick (eval compares them); the first is the default.
+export const LLM_MODELS = ["@cf/meta/llama-3.1-8b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"] as const;
+const MAX_AUDIO_BASE64 = 2_000_000; // about 1.5 MB of audio, far more than a 30 s clip
+
+export interface AiLike {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+}
+
+export interface ParseRequest {
+  audio?: string; // base64 audio (m4a, mp3, wav, ...)
+  text?: string; // already-typed text: skips speech to text
+  now: string; // phone's local time, "YYYY-MM-DDTHH:MM"
+  model?: string;
+}
+
+export type ParseResult =
+  | { status: 200; body: { text: string; schedule: Schedule | null } }
+  | { status: 400 | 502; body: { error: string } };
+
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const NOW = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/;
+
+function addMinutes(now: string, minutes: number): { date: string; time: string } {
+  const m = NOW.exec(now)!;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) + minutes * 60_000);
+  const iso = d.toISOString();
+  return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
+}
+
+function weekdayOf(date: string): string {
+  const [y, mo, d] = date.split("-").map(Number);
+  return WEEKDAYS[(new Date(Date.UTC(y, mo - 1, d)).getUTCDay() + 6) % 7];
+}
+
+export function systemPrompt(now: string): string {
+  const today = now.slice(0, 10);
+  const tomorrow = addMinutes(now, 24 * 60).date;
+  return `You turn a spoken reminder (Telugu, English, or a mix) into JSON.
+Now: ${today} (${weekdayOf(today)}) ${now.slice(11, 16)}. Tomorrow: ${tomorrow} (${weekdayOf(tomorrow)}).
+Fields:
+- title: short reminder text in the speaker's language, without the time words.
+- kind: "once", "hourly", "daily", "weekly" or "yearly".
+- time: "HH:MM" 24-hour. ఉదయం = morning, మధ్యాహ్నం = afternoon, సాయంత్రం = evening (add 12 to 1-8), రాత్రి = night (add 12 to 6-11).
+- once: date "YYYY-MM-DD" and time; for "in N minutes/hours" (N నిమిషాల/గంటల తర్వాత) give in_minutes instead.
+- weekly: weekday 1=Monday ... 6=Saturday (శనివారం), 7=Sunday (ఆదివారం).
+- yearly (birthday పుట్టినరోజు, anniversary పెళ్లి రోజు, every year ప్రతి సంవత్సరం): date "MM-DD", time "09:00" if not said, eve_alert true if asked to remind a day before (ఒక రోజు ముందు).
+- hourly (every hour ప్రతి గంటకి, every N hours): interval_hours, window_start and window_end "HH:MM" if said.
+- daily (every day రోజూ / ప్రతి రోజు): time.
+Telugu months: జనవరి 01, ఫిబ్రవరి 02, మార్చి 03, ఏప్రిల్ 04, మే 05, జూన్ 06, జూలై 07, ఆగస్టు 08, సెప్టెంబర్ 09, అక్టోబర్ 10, నవంబర్ 11, డిసెంబర్ 12.
+Example: "ప్రతి శనివారం ఉదయం 8 గంటలకి విటమిన్ D" -> {"title":"విటమిన్ D","kind":"weekly","weekday":6,"time":"08:00"}
+Example: "రేపు సాయంత్రం 6కి అమ్మకి ఫోన్" -> {"title":"అమ్మకి ఫోన్","kind":"once","date":"${tomorrow}","time":"18:00"}
+Reply with the JSON object only.`;
+}
+
+const SCHEMA = {
+  ...SCHEDULE_JSON_SCHEMA,
+  properties: { ...SCHEDULE_JSON_SCHEMA.properties, in_minutes: { type: "integer" } },
+};
+
+function readModelJson(out: unknown): unknown {
+  const r = (out as { response?: unknown })?.response;
+  if (r && typeof r === "object") return r;
+  if (typeof r === "string") {
+    const s = r.indexOf("{");
+    const e = r.lastIndexOf("}");
+    if (s >= 0 && e > s) {
+      try {
+        return JSON.parse(r.slice(s, e + 1));
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+/** Turns model output into a valid Schedule or null. Resolves in_minutes against now. */
+export function toSchedule(raw: unknown, now: string): Schedule | null {
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    const x = { ...(raw as Record<string, unknown>) };
+    const n = x.in_minutes;
+    if (x.kind === "once" && typeof n === "number" && Number.isInteger(n) && n > 0 && n <= 7 * 24 * 60) {
+      Object.assign(x, addMinutes(now, n));
+    }
+    delete x.in_minutes;
+    return validateSchedule(x);
+  }
+  return null;
+}
+
+export async function parseReminder(ai: AiLike, req: ParseRequest): Promise<ParseResult> {
+  if (!req || typeof req.now !== "string" || !NOW.test(req.now)) return { status: 400, body: { error: "bad_now" } };
+  const model = req.model ?? LLM_MODELS[0];
+  if (!(LLM_MODELS as readonly string[]).includes(model)) return { status: 400, body: { error: "bad_model" } };
+
+  let text: string;
+  if (typeof req.audio === "string" && req.audio.length > 0) {
+    if (req.audio.length > MAX_AUDIO_BASE64) return { status: 400, body: { error: "audio_too_large" } };
+    try {
+      const stt = (await ai.run(STT_MODEL, { audio: req.audio, task: "transcribe", language: "te", vad_filter: true })) as {
+        text?: string;
+      };
+      text = (stt?.text ?? "").trim();
+    } catch {
+      return { status: 502, body: { error: "speech_failed" } };
+    }
+  } else if (typeof req.text === "string" && req.text.trim()) {
+    text = req.text.trim().slice(0, 500);
+  } else {
+    return { status: 400, body: { error: "no_input" } };
+  }
+  if (!text) return { status: 200, body: { text, schedule: null } };
+
+  let raw: unknown = null;
+  try {
+    const out = await ai.run(model, {
+      messages: [
+        { role: "system", content: systemPrompt(req.now) },
+        { role: "user", content: text },
+      ],
+      response_format: { type: "json_schema", json_schema: SCHEMA },
+      temperature: 0,
+      max_tokens: 200,
+    });
+    raw = readModelJson(out);
+  } catch {
+    // JSON mode can fail to meet the schema; the confirm screen then opens empty.
+    raw = null;
+  }
+  return { status: 200, body: { text, schedule: toSchedule(raw, req.now) } };
+}
