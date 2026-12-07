@@ -7,6 +7,14 @@ export const STT_MODEL = "@cf/openai/whisper-large-v3-turbo";
 export const LLM_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast"] as const;
 const MAX_AUDIO_BASE64 = 2_000_000; // about 1.5 MB of audio, far more than a 30 s clip
 
+// Words reminders use most, spelled right, so Whisper leans towards them (it misheard
+// శనివారం as "సేనవారు" and ఎనిమిది as "ఎనవిది" on the owner's clips).
+export const STT_HINT =
+  "గుర్తు చేయి. ప్రతి రోజు, రోజూ, ఈ రోజు, రేపు. సోమవారం, మంగళవారం, బుధవారం, గురువారం, శుక్రవారం, శనివారం, ఆదివారం. " +
+  "ఉదయం, మధ్యాహ్నం, సాయంత్రం, రాత్రి. ఒకటి, రెండు, మూడు, నాలుగు, ఐదు, ఆరు, ఏడు, ఎనిమిది, తొమ్మిది, పది, పదకొండు, పన్నెండు గంటలకి. " +
+  "ఇరవై, ముప్పై, నలభై నిమిషాల తర్వాత. ప్రతి గంటకి, ప్రతి రెండు గంటలకి. పుట్టినరోజు, పెళ్లి రోజు, ప్రతి సంవత్సరం. " +
+  "జనవరి, ఫిబ్రవరి, మార్చి, ఏప్రిల్, మే, జూన్, జూలై, ఆగస్టు, సెప్టెంబర్, అక్టోబర్, నవంబర్, డిసెంబర్. టాబ్లెట్స్, విటమిన్ D, నీళ్లు.";
+
 export interface AiLike {
   run(model: string, input: Record<string, unknown>): Promise<unknown>;
 }
@@ -55,6 +63,8 @@ Fields:
 Telugu months: జనవరి 01, ఫిబ్రవరి 02, మార్చి 03, ఏప్రిల్ 04, మే 05, జూన్ 06, జూలై 07, ఆగస్టు 08, సెప్టెంబర్ 09, అక్టోబర్ 10, నవంబర్ 11, డిసెంబర్ 12.
 Example: "ప్రతి శనివారం ఉదయం 8 గంటలకి విటమిన్ D" -> {"title":"విటమిన్ D","kind":"weekly","weekday":6,"time":"08:00"}
 Example: "రేపు సాయంత్రం 6కి అమ్మకి ఫోన్" -> {"title":"అమ్మకి ఫోన్","kind":"once","date":"${tomorrow}","time":"18:00"}
+The text comes from speech recognition and may be misspelled; read it by how it sounds.
+For example "సేనవారు" is శనివారం (6), "ఎనవిది" is ఎనిమిది (8), "వదయం" is ఉదయం, "ముప్పే" is ముప్పై (30), "తొమిది" is తొమ్మిది (9).
 Reply with the JSON object only.`;
 }
 
@@ -106,7 +116,13 @@ export async function parseReminder(ai: AiLike, req: ParseRequest): Promise<Pars
   if (typeof req.audio === "string" && req.audio.length > 0) {
     if (req.audio.length > MAX_AUDIO_BASE64) return { status: 400, body: { error: "audio_too_large" } };
     try {
-      const stt = (await ai.run(STT_MODEL, { audio: req.audio, task: "transcribe", language: "te", vad_filter: true })) as {
+      const stt = (await ai.run(STT_MODEL, {
+        audio: req.audio,
+        task: "transcribe",
+        language: "te",
+        vad_filter: true,
+        initial_prompt: STT_HINT,
+      })) as {
         text?: string;
       };
       text = (stt?.text ?? "").trim();

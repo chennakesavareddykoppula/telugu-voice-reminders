@@ -9,6 +9,7 @@ function fakeAi(stt: string, llm: unknown, calls: string[] = []): AiLike {
       calls.push(model);
       if (model.includes("whisper")) {
         expect(input).toMatchObject({ language: "te", task: "transcribe" });
+        expect(String(input.initial_prompt)).toContain("శనివారం");
         return { text: stt };
       }
       if (llm instanceof Error) throw llm;
