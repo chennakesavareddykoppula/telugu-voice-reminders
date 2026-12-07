@@ -55,9 +55,9 @@ Fields:
 - title: short reminder text in the speaker's language, without the time words.
 - kind: "once", "hourly", "daily", "weekly" or "yearly".
 - time: "HH:MM" 24-hour. Always include it (use "09:00" if no time is said, except for hourly). ఉదయం = morning, మధ్యాహ్నం = afternoon, సాయంత్రం = evening (add 12 to 1-8), రాత్రి = night (add 12 to 6-11).
-- once: date "YYYY-MM-DD" and time; for "in N minutes/hours" (N నిమిషాల/గంటల తర్వాత) give in_minutes instead.
+- once: date "YYYY-MM-DD" and time; ఈ రోజు / ఇరోజు = today (${today}), రేపు = tomorrow; for "in N minutes/hours" (N నిమిషాల/గంటల తర్వాత) give in_minutes instead.
 - weekly: weekday 1=Monday ... 6=Saturday (శనివారం), 7=Sunday (ఆదివారం).
-- yearly (birthday పుట్టినరోజు, anniversary పెళ్లి రోజు, every year ప్రతి సంవత్సరం): date "MM-DD", time "09:00" if not said, eve_alert true if asked to remind a day before (ఒక రోజు ముందు).
+- yearly (birthday పుట్టినరోజు, anniversary పెళ్లి రోజు, every year ప్రతి సంవత్సరం): date "MM-DD", time "09:00" if not said, eve_alert true only if a day before is asked for (ఒక రోజు ముందు), otherwise false.
 - hourly (every hour ప్రతి గంటకి, every N hours): interval_hours, window_start and window_end "HH:MM" if said.
 - daily (every day రోజూ / ప్రతి రోజు): time.
 Telugu months: జనవరి 01, ఫిబ్రవరి 02, మార్చి 03, ఏప్రిల్ 04, మే 05, జూన్ 06, జూలై 07, ఆగస్టు 08, సెప్టెంబర్ 09, అక్టోబర్ 10, నవంబర్ 11, డిసెంబర్ 12.
