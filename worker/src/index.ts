@@ -2,6 +2,7 @@ export interface Env {
   APP_TOKEN: string;
   VERSION: string;
   DAILY_CAP: string;
+  USAGE: KVNamespace;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -9,6 +10,8 @@ const json = (body: unknown, status = 200) =>
     status,
     headers: { "content-type": "application/json" },
   });
+
+import { takeDailySlot } from "./cap";
 
 const enc = new TextEncoder();
 
@@ -25,6 +28,11 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (!tokenMatches(request.headers.get("X-App-Token"), env.APP_TOKEN)) {
       return json({ error: "unauthorized" }, 401);
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const cap = Number(env.DAILY_CAP) || 200;
+    if (!(await takeDailySlot(env.USAGE, today, cap))) {
+      return json({ error: "daily_limit" }, 429);
     }
     return json({ error: "not_found" }, 404);
   },
