@@ -1,7 +1,7 @@
 name: Telugu speech eval
 
 # Scores the live /v1/parse against tools/eval/phrases.json (bar: 8 of 10).
-# Each run uses about 30 of the 200 requests allowed per day.
+# Each run uses about 20 of the 200 requests allowed per day.
 on:
   workflow_dispatch:
     inputs:
@@ -30,12 +30,8 @@ jobs:
           node-version: "22"
       - name: Worker URL
         run: echo "WORKER_URL=$(jq -r .WORKER_URL app/config/app.json)" >> "$GITHUB_ENV"
-      - name: Text only, each model
-        run: |
-          for m in @cf/google/gemma-4-26b-a4b-it @cf/qwen/qwen3-30b-a3b-fp8 @cf/meta/llama-3.3-70b-instruct-fp8-fast; do
-            echo "### $m" | tee -a "$GITHUB_STEP_SUMMARY"
-            node tools/eval/run_eval.mjs --model "$m" | tee -a "$GITHUB_STEP_SUMMARY" || true
-          done
+      - name: Written phrases (tests the model step)
+        run: node tools/eval/run_eval.mjs | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: Voice clips
         if: inputs.clips_url != ''
         run: |

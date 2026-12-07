@@ -2,12 +2,9 @@ import { SCHEDULE_JSON_SCHEMA, validateSchedule, type Schedule } from "./schedul
 
 export const STT_MODEL = "@cf/openai/whisper-large-v3-turbo";
 // Models the caller may pick (eval compares them); the first is the default.
-// (@cf/meta/llama-3.1-8b-instruct was retired by Cloudflare on 2026-05-30.)
-export const LLM_MODELS = [
-  "@cf/google/gemma-4-26b-a4b-it",
-  "@cf/qwen/qwen3-30b-a3b-fp8",
-  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-] as const;
+// Llama 3.3 70B scored 10 of 10 on the written eval phrases (2026-12-07). Others tried:
+// Llama 3.1 8B and Qwen3 30B were retired by Cloudflare; Gemma 4 26B returned nothing in 20 s.
+export const LLM_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast"] as const;
 const MAX_AUDIO_BASE64 = 2_000_000; // about 1.5 MB of audio, far more than a 30 s clip
 
 export interface AiLike {
