@@ -4,6 +4,7 @@ Every change and every roadblock, newest first.
 
 | When | Kind | What | Commit |
 |---|---|---|---|
+| 2026-12-07 | Change | **Test alarm now plays the owner's own voice** saying "టాబ్లెట్స్ వేసుకోరా" (3 s phone recording, trimmed, louder, played 3 times with 1 s gaps, 8.5 s). Replaces the espeak-ng placeholder. Original kept outside the repo. | - |
 | 2026-12-07 | Decision | **KV namespace ids are found or created at deploy time** (`tools/ensure_kv.mjs`) instead of committed, because this session cannot run Wrangler against the owner's account. Local `wrangler` commands therefore need the ids filled in by hand. **WORKER_URL lives in `app/config/app.json`** (public value) because the session cannot set GitHub variables. | - |
 | 2026-12-06 | Review | **Cold read of M1 cards** by a fresh agent: 12 questions (eval phrases undefined, no route for the spike, pass rule, KV namespace owner, staging cap, shared token vs N2, APK install path, Cloudflare clicks, version var) plus missing files and commands. All fixed on the cards; N2 reworded to one shared revocable app token. | - |
 | 2026-12-06 | Decision | **Android first, iPhone later.** Owner has no Mac and declined Apple's $99 a year for now. Flutter keeps iPhone one build away. | - |

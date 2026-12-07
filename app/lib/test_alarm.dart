@@ -18,7 +18,7 @@ AlarmSettings buildTestAlarm(DateTime at) {
     ),
     notificationSettings: const NotificationSettings(
       title: testAlarmTitle,
-      body: 'Test alarm (tablets veskukora)',
+      body: 'Test alarm in your own voice',
       stopButton: 'ఆపు (Stop)',
     ),
   );
