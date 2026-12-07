@@ -78,7 +78,7 @@ Gaps: none. iPhone is out of version 1 scope by the owner's choice.
 Serves: N2. Depends on: none. Size: S. Issue: -
 
 **Files**
-- Create: `app/` (via `flutter create --org dev.telugureminders --platforms android app`), `worker/package.json` (scripts: `"test": "vitest run"`), `worker/package-lock.json`, `worker/tsconfig.json`, `worker/vitest.config.ts` (Workers pool, test binding `APP_TOKEN=test-token`), `worker/src/index.ts`, `worker/test/smoke.test.ts`, `worker/wrangler.toml`, `.env.example`, `.gitignore`, `.github/workflows/ci.yml`
+- Create: `app/` (via `flutter create --org dev.telugureminders --platforms android app`), `worker/package.json` (scripts: `"test": "vitest run"`), `worker/package-lock.json`, `worker/tsconfig.json`, `worker/vitest.config.ts` (`@cloudflare/vitest-plugin`, test binding `APP_TOKEN=test-token`), `worker/src/index.ts`, `worker/test/smoke.test.ts`, `worker/wrangler.jsonc`, `.env.example`, `.gitignore`, `.github/workflows/ci.yml` (read-only token permissions)
 - Test: `app/test/smoke_test.dart`, `worker/test/smoke.test.ts`, `tools/test_ci_file.sh`
 
 **Tests that read these files:** none (new repository).
@@ -87,9 +87,9 @@ Serves: N2. Depends on: none. Size: S. Issue: -
 0. Commit a README straight to `main` so pull requests have a base; every later change goes through a pull request.
 1. `flutter create --org dev.telugureminders --platforms android app`. Replace `app/test/widget_test.dart` with `app/test/smoke_test.dart` asserting the app title text is `Telugu Reminders`. Run `cd app && flutter test`. Expect: `Some tests failed` (title is still the template's).
 2. Set the `MaterialApp` title and home text to `Telugu Reminders`. Run `flutter test`. Expect: `All tests passed!`.
-3. In `worker/`: `npm init -y`, add `wrangler`, `vitest`, `@cloudflare/vitest-pool-workers`, `typescript` as dev dependencies. Write `worker/test/smoke.test.ts`: `GET /v1/health` with no token returns 401. Run `npm test --prefix worker`. Expect: 1 failed.
+3. In `worker/`: `npm init -y`, add `wrangler`, `vitest`, `@cloudflare/vitest-plugin` (the old `vitest-pool-workers` is deprecated), `typescript`, `@cloudflare/workers-types` as dev dependencies; `"type": "module"` in `package.json`. Write `worker/test/smoke.test.ts`: `GET /v1/health` with no token returns 401. Run `npm test --prefix worker`. Expect: 1 failed.
 4. Write `worker/src/index.ts` returning 401 when the `X-App-Token` header does not equal `env.APP_TOKEN`. Expect: 1 passed.
-5. `.github/workflows/ci.yml`: on pull request and push to main; job `app` (`actions/setup-java` Java 17, `subosito/flutter-action` stable, `working-directory: app`, `flutter test`, `flutter build apk --debug`); job `worker` (Node 20, `working-directory: worker`, `npm ci`, `npm test`).
+5. `.github/workflows/ci.yml`: on pull request and push to main; job `app` (`actions/setup-java` Java 17, `subosito/flutter-action` stable, `working-directory: app`, `flutter test`, `flutter build apk --debug`); job `worker` (Node 22, `working-directory: worker`, `npm ci`, `npm test`).
 6. `tools/test_ci_file.sh`: fails unless `ci.yml` contains `flutter test` and `npm test`. Add it as a CI step.
 7. `.env.example`: `APP_TOKEN=<random 32+ characters>`, `CLOUDFLARE_ACCOUNT_ID=<id>`, `CLOUDFLARE_API_TOKEN=<Workers edit token>`. `.gitignore` includes `.env`, `.dev.vars`, `worker/eval/audio/`.
 
@@ -104,14 +104,14 @@ Serves: N2. Depends on: none. Size: S. Issue: -
 Serves: N1. Depends on: T1. Size: S. Issue: -
 
 **Files**
-- Change: `worker/src/index.ts`, `worker/wrangler.toml`
+- Change: `worker/src/index.ts`, `worker/wrangler.jsonc`
 - Create: `worker/src/cap.ts`, `docs/orbit/budget.md`, `tools/cap_probe.sh`
 - Test: `worker/test/cap.test.ts`
 
 **Tests that read these files:** `worker/test/smoke.test.ts` (imports `index.ts`).
 
 **Interfaces**
-- `takeDailySlot(store: KVNamespace, today: string, cap = 200): Promise<boolean>`: true while under the cap; false at the cap. Key `count:<YYYY-MM-DD>` (UTC), expires after 2 days. The cap comes from the `DAILY_CAP` variable in `wrangler.toml`: 200 in production, 3 in `[env.staging]`; there is no request parameter that changes it.
+- `takeDailySlot(store: KVNamespace, today: string, cap = 200): Promise<boolean>`: true while under the cap; false at the cap. Key `count:<YYYY-MM-DD>` (UTC), expires after 2 days. The cap comes from the `DAILY_CAP` variable in `wrangler.jsonc`: 200 in production, 3 in `[env.staging]`; there is no request parameter that changes it.
 
 **Steps**
 1. Test: 200 calls return true, the 201st returns false; a new day resets. Run `npm test --prefix worker`. Expect: failing import.
@@ -141,7 +141,7 @@ Serves: N2. Depends on: T2. Size: M. Issue: -
 1. Test both responses. Red, then green.
 2. `deploy-worker.yml`: on push to main touching `worker/**`, `npx wrangler deploy` with secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` from GitHub secrets; set `APP_TOKEN` with `wrangler secret put` from a GitHub secret.
 3. `tools/smoke.sh <url>`: prints `health ok` on 200 with the token and `auth ok` on 401 without.
-4. Before the first deploy: `npx wrangler kv namespace create USAGE` (and `--env staging`), and put both ids in `wrangler.toml`.
+4. Before the first deploy: `npx wrangler kv namespace create USAGE` (and `--env staging`), and put both ids in `wrangler.jsonc`.
 5. Owner steps, written click by click in `docs/orbit/cloudflare-setup.md`: (a) sign up at dash.cloudflare.com on the Free plan, adding no payment method; (b) Workers & Pages, choose a workers.dev subdomain; (c) My Profile, API Tokens, Create Token, template "Edit Cloudflare Workers"; copy it; (d) copy the Account ID from the Workers overview page; (e) in the GitHub repository, Settings, Secrets and variables, Actions, add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `APP_TOKEN` (the builder generates it with `openssl rand -hex 24` and gives it to the owner privately). After the first deploy, add `WORKER_URL` the same way.
 
 **Done check:** `tools/smoke.sh "$WORKER_URL"` (the URL Wrangler prints, recorded in `STATE.md`) prints `health ok` and `auth ok`.
