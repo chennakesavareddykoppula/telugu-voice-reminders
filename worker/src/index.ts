@@ -34,6 +34,10 @@ export default {
     if (!(await takeDailySlot(env.USAGE, today, cap))) {
       return json({ error: "daily_limit" }, 429);
     }
+    const { pathname } = new URL(request.url);
+    if (request.method === "GET" && pathname === "/v1/health") {
+      return json({ ok: true, version: env.VERSION });
+    }
     return json({ error: "not_found" }, 404);
   },
 };
