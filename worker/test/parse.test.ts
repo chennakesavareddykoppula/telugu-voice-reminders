@@ -64,6 +64,15 @@ describe("parseReminder", () => {
 });
 
 describe("toSchedule", () => {
+  it("gives a yearly reminder without a time 09:00, but not a weekly one", () => {
+    expect(toSchedule({ title: "b", kind: "yearly", date: "03-15" }, NOW)).toMatchObject({ time: "09:00" });
+    expect(toSchedule({ title: "v", kind: "weekly", weekday: 6 }, NOW)).toBeNull();
+  });
+  it("ignores in_minutes 0", () => {
+    expect(toSchedule({ title: "t", kind: "once", date: "2026-12-08", time: "07:00", in_minutes: 0 }, NOW)).toEqual({
+      title: "t", kind: "once", date: "2026-12-08", time: "07:00",
+    });
+  });
   it("turns in_minutes into a date and time, across midnight", () => {
     expect(toSchedule({ title: "స్టవ్ ఆఫ్", kind: "once", in_minutes: 30 }, "2026-12-07T23:45")).toEqual({
       title: "స్టవ్ ఆఫ్", kind: "once", date: "2026-12-08", time: "00:15",
