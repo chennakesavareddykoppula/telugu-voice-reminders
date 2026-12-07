@@ -35,4 +35,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Not connected'), findsOneWidget);
   });
+
+  testWidgets('says so when the alarm cannot be set', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: HomeScreen(
+        checkHelper: () async => HealthStatus.connected,
+        scheduleTestAlarm: (_) async => throw Exception('permission denied'),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('test-alarm-button')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not set the alarm'), findsOneWidget);
+  });
 }

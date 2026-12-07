@@ -77,12 +77,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _onTestAlarm() async {
     final at = widget.clock().add(const Duration(minutes: 1));
-    await widget.scheduleTestAlarm(at);
-    final hh = at.hour.toString().padLeft(2, '0');
-    final mm = at.minute.toString().padLeft(2, '0');
-    if (mounted) {
-      setState(() => _scheduledNote = 'Test alarm set for $hh:$mm');
+    String note;
+    try {
+      await widget.scheduleTestAlarm(at);
+      final hh = at.hour.toString().padLeft(2, '0');
+      final mm = at.minute.toString().padLeft(2, '0');
+      note = 'Test alarm set for $hh:$mm';
+    } catch (_) {
+      note = 'Could not set the alarm. Allow notifications and alarms for this app in Settings, then try again.';
     }
+    if (mounted) setState(() => _scheduledNote = note);
   }
 
   String get _statusText => switch (_status) {
