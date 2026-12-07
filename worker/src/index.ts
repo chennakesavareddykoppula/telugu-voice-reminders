@@ -6,10 +6,10 @@ export interface Env {
   AI: AiLike;
 }
 
-const json = (body: unknown, status = 200) =>
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...headers },
   });
 
 import { takeDailySlot } from "./cap";
@@ -33,9 +33,9 @@ export default {
     }
     const today = new Date().toISOString().slice(0, 10);
     const cap = Number(env.DAILY_CAP) || 200;
-    if (!(await takeDailySlot(env.USAGE, today, cap))) {
-      return json({ error: "daily_limit" }, 429);
-    }
+    const slot = await takeDailySlot(env.USAGE, today, cap);
+    if (slot === "limit") return json({ error: "daily_limit" }, 429);
+    if (slot === "busy") return json({ error: "busy" }, 503, { "retry-after": "1" });
     const { pathname } = new URL(request.url);
     if (request.method === "GET" && pathname === "/v1/health") {
       return json({ ok: true, version: env.VERSION });
@@ -50,8 +50,12 @@ export default {
       } catch {
         return json({ error: "bad_json" }, 400);
       }
-      const r = await parseReminder(env.AI, body as never);
-      return json(r.body, r.status);
+      try {
+        const r = await parseReminder(env.AI, body as never);
+        return json(r.body, r.status);
+      } catch {
+        return json({ error: "parse_failed" }, 500);
+      }
     }
     return json({ error: "not_found" }, 404);
   },
