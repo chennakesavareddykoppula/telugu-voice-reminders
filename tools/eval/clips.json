@@ -1,0 +1,16 @@
+{
+  "now": "2026-12-07T10:00",
+  "note": "Expected schedules for the owner's clips in tools/eval/clips.enc (01.mp3 to 10.mp3, in recording order, which is the phrase list reversed). Titles are not scored.",
+  "cases": [
+    { "id": "01", "said": "wedding day February 2, remind a day before", "expect": { "kind": "yearly", "date": "02-02", "time": "09:00", "eve_alert": true } },
+    { "id": "02", "said": "eyes rest every 2 hours, 9 AM to 9 PM", "expect": { "kind": "hourly", "interval_hours": 2, "window_start": "09:00", "window_end": "21:00" } },
+    { "id": "03", "said": "turn off the stove in 30 minutes", "expect": { "kind": "once", "date": "2026-12-07", "time": "10:30" } },
+    { "id": "04", "said": "Sunday 5 PM wash clothes", "expect": { "kind": "weekly", "weekday": 7, "time": "17:00" } },
+    { "id": "05", "said": "tablets every day at 9 PM (to confirm with owner)", "expect": { "kind": "daily", "time": "21:00" } },
+    { "id": "06", "said": "today 6 PM call amma", "expect": { "kind": "once", "date": "2026-12-07", "time": "18:00" } },
+    { "id": "07", "said": "tomorrow 7 AM tablets", "expect": { "kind": "once", "date": "2026-12-08", "time": "07:00" } },
+    { "id": "08", "said": "Ravi's birthday every year (date to confirm with owner)", "expect": { "kind": "yearly", "time": "09:00", "eve_alert": false } },
+    { "id": "09", "said": "every Saturday 8 AM Vitamin D tablet", "expect": { "kind": "weekly", "weekday": 6, "time": "08:00" } },
+    { "id": "10", "said": "remind me to drink water every hour", "expect": { "kind": "hourly", "interval_hours": 1, "window_start": "09:00", "window_end": "21:00" } }
+  ]
+}

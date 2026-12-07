@@ -8,12 +8,13 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { now, cases } = JSON.parse(readFileSync(join(here, "phrases.json"), "utf8"));
 const arg = (name) => {
   const i = process.argv.indexOf(name);
   return i > 0 ? process.argv[i + 1] : undefined;
 };
 const clips = arg("--clips");
+// Clips use their own expectations (the owner changed some names and dates when recording).
+const { now, cases } = JSON.parse(readFileSync(join(here, clips ? "clips.json" : "phrases.json"), "utf8"));
 const model = arg("--model");
 const url = process.env.WORKER_URL;
 const token = process.env.APP_TOKEN;
