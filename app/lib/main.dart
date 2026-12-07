@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:alarm/alarm.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +39,12 @@ class TeluguRemindersApp extends StatelessWidget {
 }
 
 Future<void> _scheduleWithPermissions(DateTime at) async {
+  // On iPhone the alarm plugin asks for notification permission itself.
+  if (Platform.isAndroid) await _askAndroidPermissions();
+  await Alarm.set(alarmSettings: buildTestAlarm(at));
+}
+
+Future<void> _askAndroidPermissions() async {
   if (await Permission.notification.isDenied) {
     await Permission.notification.request();
   }
@@ -44,7 +52,6 @@ Future<void> _scheduleWithPermissions(DateTime at) async {
     // Opens the system page where exact alarms are allowed (Android 12+).
     await Permission.scheduleExactAlarm.request();
   }
-  await Alarm.set(alarmSettings: buildTestAlarm(at));
 }
 
 class HomeScreen extends StatefulWidget {

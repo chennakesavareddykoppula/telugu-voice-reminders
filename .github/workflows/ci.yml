@@ -39,6 +39,22 @@ jobs:
           name: app-debug-apk
           path: app/build/app/outputs/flutter-apk/app-debug.apk
 
+  # Proves the iPhone version still compiles, so it is ready when a Mac is available.
+  # Not signed: installing on an iPhone needs a Mac (docs/orbit/iphone-later.md).
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.2"
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+
   worker:
     runs-on: ubuntu-latest
     defaults:
