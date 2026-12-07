@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "dev.telugureminders.telugu_reminders"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android needs API 37 or later (AAR metadata check).
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
