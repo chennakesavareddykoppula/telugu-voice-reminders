@@ -43,10 +43,10 @@ Apple Developer Program not approved: iPhone deferred.
 
 ## Open questions
 
-- Does the owner have an Android phone to install and test on? (blocks: build M1 T4 done check)
 
 ## Log
 
 - 2026-12-06 Ignite and Blueprint approved in one review (plan doc: https://claude.ai/artifact/6MyAUBYWFpyAAVEKg4nPiv).
+- 2026-12-07 Owner has an Android phone (testing) and an iPhone; iPhone app kept build-ready in CI until a Mac is available.
 - 2026-12-07 Assemble approved: 4 milestones, 20 tasks. Owner's first test phrase: "టాబ్లెట్స్ వేసుకోరా" (take your tablets).
 - 2026-12-06 Decisions: free tiers only; open source first; Android first, iPhone later; owner uses Windows, no Mac.
