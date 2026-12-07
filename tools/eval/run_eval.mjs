@@ -30,7 +30,7 @@ export function matches(expect, got) {
 let score = 0;
 let total = 0;
 for (const c of cases) {
-  const body = { now, ...(model ? { model } : {}) };
+  const body = { now, debug: true, ...(model ? { model } : {}) };
   if (clips) {
     const file = readdirSync(clips).find((f) => f.startsWith(c.id + "."));
     if (!file) {
@@ -42,6 +42,7 @@ for (const c of cases) {
     body.text = c.text;
   }
   total++;
+  await new Promise((r) => setTimeout(r, 1500)); // KV allows one counter write a second
   const t0 = Date.now();
   const res = await fetch(url.replace(/\/$/, "") + "/v1/parse", {
     method: "POST",
@@ -53,6 +54,7 @@ for (const c of cases) {
   if (ok) score++;
   console.log(`${c.id}  ${ok ? "PASS" : "FAIL"}  ${Date.now() - t0} ms  heard: ${out.text ?? res.status}`);
   if (!ok) console.log(`      want ${JSON.stringify(c.expect)}\n      got  ${JSON.stringify(out.schedule ?? out)}`);
+  if (!ok && out.debug) console.log(`      model ${JSON.stringify(out.debug).slice(0, 600)}`);
 }
 console.log(`\nScore: ${score} of ${total} (bar: 8 of 10)`);
 process.exit(total >= 10 && score >= 8 ? 0 : 1);

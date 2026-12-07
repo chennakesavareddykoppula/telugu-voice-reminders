@@ -14,10 +14,11 @@ export interface ParseRequest {
   text?: string; // already-typed text: skips speech to text
   now: string; // phone's local time, "YYYY-MM-DDTHH:MM"
   model?: string;
+  debug?: boolean; // eval only: adds the model's raw reply and any error
 }
 
 export type ParseResult =
-  | { status: 200; body: { text: string; schedule: Schedule | null } }
+  | { status: 200; body: { text: string; schedule: Schedule | null; debug?: unknown } }
   | { status: 400 | 502; body: { error: string } };
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -114,21 +115,24 @@ export async function parseReminder(ai: AiLike, req: ParseRequest): Promise<Pars
   }
   if (!text) return { status: 200, body: { text, schedule: null } };
 
-  let raw: unknown = null;
-  try {
-    const out = await ai.run(model, {
-      messages: [
-        { role: "system", content: systemPrompt(req.now) },
-        { role: "user", content: text },
-      ],
-      response_format: { type: "json_schema", json_schema: SCHEMA },
-      temperature: 0,
-      max_tokens: 200,
-    });
-    raw = readModelJson(out);
-  } catch {
-    // JSON mode can fail to meet the schema; the confirm screen then opens empty.
-    raw = null;
+  const messages = [
+    { role: "system", content: systemPrompt(req.now) },
+    { role: "user", content: text },
+  ];
+  const errors: string[] = [];
+  let out: unknown = null;
+  // JSON mode first; if the model cannot meet the schema, ask again without it and read the JSON from the text.
+  for (const extra of [{ response_format: { type: "json_schema", json_schema: SCHEMA } }, {}]) {
+    try {
+      out = await ai.run(model, { messages, temperature: 0, max_tokens: 200, ...extra });
+      if (readModelJson(out)) break;
+    } catch (e) {
+      errors.push(String((e as Error)?.message ?? e).slice(0, 300));
+      out = null;
+    }
   }
-  return { status: 200, body: { text, schedule: toSchedule(raw, req.now) } };
+  const raw = readModelJson(out);
+  const body: { text: string; schedule: Schedule | null; debug?: unknown } = { text, schedule: toSchedule(raw, req.now) };
+  if (req.debug === true) body.debug = { raw, errors };
+  return { status: 200, body };
 }
