@@ -37,3 +37,11 @@ jobs:
         run: |
           mkdir -p /tmp/clips && curl -sfL "$CLIPS_URL" -o /tmp/clips.zip && unzip -q -j /tmp/clips.zip -d /tmp/clips
           node tools/eval/run_eval.mjs --clips /tmp/clips | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Owner's voice clips (encrypted with APP_TOKEN, so only this repo's secret opens them)
+        if: inputs.clips_url == '' && hashFiles('tools/eval/clips.enc') != ''
+        run: |
+          mkdir -p /tmp/clips
+          printf '%s' "$APP_TOKEN" > /tmp/k && chmod 600 /tmp/k
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in tools/eval/clips.enc -pass file:/tmp/k | tar xzf - -C /tmp/clips
+          rm /tmp/k
+          node tools/eval/run_eval.mjs --clips /tmp/clips | tee -a "$GITHUB_STEP_SUMMARY"
