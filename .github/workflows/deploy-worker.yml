@@ -11,6 +11,10 @@ permissions:
 
 concurrency: deploy-worker
 
+defaults:
+  run:
+    shell: bash  # turns on pipefail, so a failure before `| tee` fails the step
+
 jobs:
   deploy:
     runs-on: ubuntu-latest

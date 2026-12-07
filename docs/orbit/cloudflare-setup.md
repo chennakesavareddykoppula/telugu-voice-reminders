@@ -15,7 +15,7 @@ You do these once in a web browser on your Windows PC. Nothing here costs money.
    - `CLOUDFLARE_API_TOKEN` = the token from step 4
    - `APP_TOKEN` = a long random password you make up (30+ letters and numbers, no spaces).
      Nobody needs to know it, not even Claude: the app and the cloud helper both read it from here.
-6. Tell Claude "Cloudflare done". The deploy then runs automatically and saves the helper's
-   address itself; you add nothing more.
+6. Tell Claude "Cloudflare done". Claude starts the deploy, reads the helper's address from its
+   log, and saves it in `app/config/app.json`; you add nothing more.
 
 Never paste these values into an issue, a commit, or the chat thread of a public place.
