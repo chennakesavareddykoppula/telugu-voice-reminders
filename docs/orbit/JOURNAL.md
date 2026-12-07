@@ -1,0 +1,10 @@
+# Journal: Telugu Voice Reminders
+
+Every change and every roadblock, newest first.
+
+| When | Kind | What | Commit |
+|---|---|---|---|
+| 2026-12-06 | Review | **Cold read of M1 cards** by a fresh agent: 12 questions (eval phrases undefined, no route for the spike, pass rule, KV namespace owner, staging cap, shared token vs N2, APK install path, Cloudflare clicks, version var) plus missing files and commands. All fixed on the cards; N2 reworded to one shared revocable app token. | - |
+| 2026-12-06 | Decision | **Android first, iPhone later.** Owner has no Mac and declined Apple's $99 a year for now. Flutter keeps iPhone one build away. | - |
+| 2026-12-06 | Decision | **Free tiers only, open source first.** Whisper and an open-weight model on Cloudflare Workers AI; Sarvam only as an approved fallback. | - |
+| 2026-12-06 | Roadblock | **stack-scout `facts.py` could not run**: this session cannot call the GitHub API for unattached repositories. Cleared by checking last commit date and licence with shallow git clones. Result: IndicConformerASR stale (last commit 2025-06-20). | - |
